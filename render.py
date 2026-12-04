@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""News-image 20261204 — 'Friday 4 December 2026' one-page newspaper.
-Restructured to FRJKT's layout (rank 2, 99.0618%): dark navy masthead band
-with the numbers strip inside, 3 big leads, 10 cards in 2 rows of 5,
-map + briefs sharing one bottom band. Lead scenes keep ade-alam detail.
-29 stories, 13 drawn scenes. Code-rendered with PIL only.
-Renders at 2048, downscales LANCZOS to 1024.
+"""News-image 20261204 v4 — 'Friday 4 December 2026' one-page newspaper.
+Rebuilt to the TOP 1–2 (cinder-vale / frjkt) standard: leads Kyiv / Kim /
+Hormuz, the top six numbers, FLAT vector scenes (no gradients), gold
+narrative timeline, dark navy map, 10+ item DATE CHECK, full-sentence
+briefs, fact-dense card decks. 29 stories, 13 drawn scenes.
+Code-rendered with PIL only. Renders at 2048, downscales LANCZOS to 1024.
 """
 import math
 import os
@@ -120,6 +120,21 @@ def fit_text(text, fnt_path, size, width, min_size=16):
     return font(fnt_path, s)
 
 
+def text_block_fit(x, y, text, fnt_path, size, fill, width, max_lines,
+                   min_size=28, leading=None):
+    """Draw wrapped text, shrinking the font until it fits max_lines."""
+    s = size
+    while s > min_size:
+        fnt = font(fnt_path, s)
+        if len(wrap(text, fnt, width)) <= max_lines:
+            break
+        s -= 2
+    fnt = font(fnt_path, s)
+    ld = int(s * 1.12) if leading is None else leading
+    return text_block(x, y, text, fnt, fill, width, leading=ld,
+                      max_lines=max_lines)
+
+
 def badge(x, y, status, h=30):
     """Status badge; returns width used."""
     fnt = font(SANS_B, 21)
@@ -161,7 +176,7 @@ NAVY_BAND = (18, 30, 58)
 NAVY_BAND2 = (24, 40, 74)
 GOLD_L = (214, 178, 92)
 BAND_H = 360
-vgrad((0, 0, W, BAND_H), NAVY_BAND, NAVY_BAND2)
+d.rectangle([0, 0, W, BAND_H], fill=NAVY_BAND)
 d.text((M, 24), "THE WORLD IN ONE DAY", font=font(SANS_B, 24), fill=GOLD_L)
 rt = "29 SOURCED STORIES  ·  ALL 6 CONTINENTS  ·  ALL TIMES UTC"
 rtf = font(SANS_B, 24)
@@ -177,55 +192,64 @@ while _tsz > 100:
 d.text((M, 56), _title, font=_tf, fill=(255, 255, 255))
 _sub_y = 56 + _tsz + 14
 d.text((M, _sub_y),
-       "Papua toll hits 62  ·  Kyiv in mourning  ·  RBI hikes to 6.00%  ·  "
-       "KOSPI -5.01%  ·  Woolworths 14M breach  ·  Sydney 40°C",
+       "Kyiv holds Day of Mourning  ·  Iran claims Hormuz mine hit  ·  "
+       "Kim returns home  ·  US Nov jobs due  ·  Italy strike  ·  Sydney 40°C+",
        font=font(SANS_B, 28), fill=(255, 96, 74))
 d.line([(M, _sub_y + 40), (W - M, _sub_y + 40)], fill=(70, 88, 124), width=2)
+# top 1–2's six numbers, exactly (white figures, grey labels, cinder/frjkt)
 numbers = [
-    ("62", "dead in Papua riots", (255, 255, 255)),
-    ("13", "mourned in Kyiv", (255, 255, 255)),
-    ("−5.01%", "KOSPI close, high 5,682", (255, 122, 100)),
-    ("6.00%", "India repo, +0.50 pt", (122, 210, 200)),
-    ("14M", "Woolworths records hit", (255, 214, 130)),
-    ("40°C+", "Sydney west, fire ban", (255, 170, 90)),
+    ("13+", "dead in Kyiv, mourning day", (255, 255, 255)),
+    ("13:30 UTC", "US Nov jobs report due", (255, 255, 255)),
+    ("€112bn", "Europe 2026 weather cost", (255, 255, 255)),
+    ("3,834", "daily flu patients, England", (255, 255, 255)),
+    ("40–41°C", "western Sydney heat peak", (255, 255, 255)),
+    ("5–3", "Sindarov leads Gukesh, G9", (255, 255, 255)),
 ]
-ncell = CW // 6
+nlab_w = 190
+ncell = (CW - nlab_w) // 6
 ny = _sub_y + 52
+d.text((M + 6, ny + 8), "FRIDAY", font=font(SANS_B, 22), fill=(255, 96, 74))
+d.text((M + 6, ny + 34), "IN NUMBERS", font=font(SANS_B, 22), fill=(255, 96, 74))
 for i, (num, lab, col) in enumerate(numbers):
-    x = M + i * ncell
-    d.text((x + 6, ny), num, font=font(SERIF_B, 50), fill=col)
+    x = M + nlab_w + i * ncell
+    nf = fit_text(num, SERIF_B, 50, ncell - 14, min_size=38)
+    d.text((x + 6, ny), num, font=nf, fill=col)
     d.text((x + 6, ny + 56), lab, font=font(SANS, 20), fill=(196, 204, 216))
-    if i:
-        d.line([(x, ny + 2), (x, ny + 80)], fill=(70, 88, 124), width=2)
+    d.line([(x, ny + 2), (x, ny + 80)], fill=(70, 88, 124), width=2)
 
-# ============================== THE DAY IN UTC ==============================
+# ============================== GOLD NARRATIVE TIMELINE (cinder) ==============================
 TL_Y = BAND_H + 10
-d.text((M, TL_Y), "THE DAY IN UTC", font=font(SANS_B, 24), fill=NAVY)
-timeline = [
-    ("00:00", "Kyiv mourning begins"),
-    ("04:30", "RBI rate call"),
-    ("12:55", "CHORUS launch"),
-    ("13:30", "US + Canada jobs"),
-    ("14:00", "Chess Game 9"),
-    ("14:30", "Bolton sentencing"),
-    ("20:02", "Falcon 9 launch"),
-]
-avail = CW - 210
-tsz = 26
-while tsz > 18:
-    tf = font(SANS_B, tsz)
-    tf2 = font(SANS, tsz)
-    tot = sum(tf.getlength(t) + 8 + tf2.getlength(lab) + 34 for t, lab in timeline)
-    if tot <= avail:
+TL_H = 46
+d.rectangle([M, TL_Y, W - M, TL_Y + TL_H], fill=(240, 214, 138))
+_tl = [("DAWN", "Kim crosses home by train"),
+       ("MORNING", "Italy strike halts trains"),
+       ("13:30 UTC", "US jobs report due"),
+       ("AFTERNOON", "Bolton sentencing, Maryland"),
+       ("TONIGHT", "Falcon 9 launch window opens")]
+_tsz = 26
+while _tsz > 16:
+    _bf = font(SANS_B, _tsz)
+    _rf = font(SANS, _tsz)
+    _tot = sum(_bf.getlength(a) + 8 + _rf.getlength(b) for a, b in _tl)
+    _tot += 4 * 34  # diamonds + spacing between segments
+    if _tot <= CW - 20:
         break
-    tsz -= 1
-tx = M + 210
-for i, (t, lab) in enumerate(timeline):
-    d.text((tx, TL_Y), t, font=tf, fill=RED_D)
-    w1 = tf.getlength(t)
-    d.text((tx + w1 + 8, TL_Y), lab, font=tf2, fill=INK)
-    tx += int(w1 + 8 + tf2.getlength(lab) + 34)
-rule(M, TL_Y + 40, CW, color=INK, width=2)
+    _tsz -= 1
+_bf = font(SANS_B, _tsz)
+_rf = font(SANS, _tsz)
+_tx = M + 10
+_ty = TL_Y + (TL_H - _tsz) // 2 - 2
+for _si, (_a, _b) in enumerate(_tl):
+    d.text((_tx, _ty), _a, font=_bf, fill=RED_D)
+    _tx += int(_bf.getlength(_a)) + 8
+    d.text((_tx, _ty), _b, font=_rf, fill=INK)
+    _tx += int(_rf.getlength(_b))
+    if _si < len(_tl) - 1:
+        _cx, _cy = _tx + 17, TL_Y + TL_H // 2
+        d.polygon([(_cx, _cy - 9), (_cx + 9, _cy), (_cx, _cy + 9),
+                   (_cx - 9, _cy)], fill=RED_D)
+        _tx += 34
+rule(M, TL_Y + TL_H + 4, CW, color=INK, width=2)
 
 # ============================== DRAWN SCENES (13) ==============================
 # Each scene draws a detailed illustration inside (x, y, w, h).
@@ -250,11 +274,10 @@ def _person(dx, x, y, s, col=(30, 30, 34)):
 
 
 def scene_papua(x, y, w, h):
-    # deep sunset: burnt orange -> dusky purple
-    vgrad((x, y, x + w, y + h), (238, 128, 60), (96, 58, 96))
-    d.ellipse([x + w * 0.55, y + h * 0.06, x + w * 0.67, y + h * 0.20],
+    # FLAT card scene: solid warm sky, solid mountains, houses, tent camp
+    d.rectangle([x, y, x + w, y + h], fill=(224, 144, 72))
+    d.ellipse([x + w * 0.55, y + h * 0.06, x + w * 0.67, y + h * 0.22],
               fill=(255, 206, 140))
-    # far mountains (pale), mid (darker) — layered depth
     d.polygon([(x, y + h * 0.58), (x + w * 0.22, y + h * 0.34),
                (x + w * 0.46, y + h * 0.58)], fill=(150, 108, 118))
     d.polygon([(x + w * 0.34, y + h * 0.60), (x + w * 0.58, y + h * 0.30),
@@ -270,7 +293,7 @@ def scene_papua(x, y, w, h):
     d.rectangle([x, y + h * 0.70, x + w, y + h], fill=(48, 58, 44))
     # houses
     for hx, hw in [(0.06, 0.20), (0.30, 0.24), (0.54, 0.22)]:
-        _house(d, x + w * hx, y + h * 0.62, w * hw, h * 0.28,
+        _house(d, x + w * hx, y + h * 0.60, w * hw, h * 0.30,
                (196, 164, 120), (122, 62, 48))
     # displaced camp: white/blue tents, right side
     for tx in (0.80, 0.87, 0.94):
@@ -280,23 +303,11 @@ def scene_papua(x, y, w, h):
         d.polygon([(x + w * tx - tw * 0.4, y + h * 0.86),
                    (x + w * tx, y + h * 0.78),
                    (x + w * tx + tw * 0.4, y + h * 0.86)], fill=(52, 84, 138))
-    # smoke plumes
-    for sx, sy, sr in [(0.22, 0.44, 26), (0.24, 0.34, 34), (0.27, 0.24, 44),
-                       (0.66, 0.42, 24), (0.68, 0.33, 32)]:
-        d.ellipse([x + w * sx - sr, y + h * sy - sr * 0.7,
-                   x + w * sx + sr, y + h * sy + sr * 0.7], fill=(160, 148, 158))
-    d.rectangle([x, y + h * 0.92, x + w, y + h], fill=(40, 36, 32))
-    for px in (0.14, 0.20, 0.26, 0.44, 0.50, 0.82, 0.88):
-        _person(d, x + w * px, y + h * 0.94, h * 0.055)
-    d.text((x + 56, y + 12), "62", font=font(SERIF_B, 84), fill=(255, 244, 220))
-    d.text((x + 56, y + 100), "DEAD, POLICE SAY", font=font(SANS_B, 26),
-           fill=(255, 214, 150))
-    # red tag top-right is drawn by draw_lead (scene_tag)
 
 
 def scene_kyiv(x, y, w, h):
-    # deep night: navy -> slate blue
-    vgrad((x, y, x + w, y + h), (14, 20, 48), (58, 70, 118))
+    # FLAT night: solid navy sky, lit windows, cathedral, flags, candles
+    d.rectangle([x, y, x + w, y + h], fill=(14, 20, 48))
     for sx, sy in [(0.06, 0.08), (0.16, 0.05), (0.30, 0.06), (0.48, 0.04),
                    (0.58, 0.10), (0.70, 0.05), (0.86, 0.09), (0.95, 0.05)]:
         d.ellipse([x + w * sx, y + h * sy, x + w * sx + 5, y + h * sy + 5],
@@ -351,9 +362,8 @@ def scene_kyiv(x, y, w, h):
 
 
 def scene_rbi(x, y, w, h):
-    # deep navy sky, bank facade with steps + rate bars (height-aware: the
-    # arrow + caption are dropped at card size, where they collide)
-    vgrad((x, y, x + w, y + h), (16, 36, 68), (64, 96, 138))
+    # FLAT: solid deep navy sky, bank facade with steps + rate bars
+    d.rectangle([x, y, x + w, y + h], fill=(16, 36, 68))
     d.ellipse([x + w * 0.20, y + h * 0.05, x + w * 0.30, y + h * 0.17],
               fill=(255, 224, 150))
     # bank building
@@ -417,7 +427,7 @@ def scene_kospi(x, y, w, h):
 
 
 def scene_woolworths(x, y, w, h):
-    vgrad((x, y, x + w, y + h), (12, 44, 56), (18, 84, 94))
+    d.rectangle([x, y, x + w, y + h], fill=(12, 44, 56))
     # credit cards fanned, top-right (kept clear of the red scene tag)
     for i, (cx, cy, col) in enumerate([(0.62, 0.18, (52, 122, 80)),
                                        (0.70, 0.24, (240, 240, 240)),
@@ -426,10 +436,8 @@ def scene_woolworths(x, y, w, h):
         d.rounded_rectangle([x + w * cx, y + h * cy, x + w * (cx + 0.12),
                              y + h * (cy + 0.20)], radius=8, fill=col,
                             outline=(255, 255, 255), width=2)
-    # left: big figure + label + price tags (shifted right for the scene badge)
-    d.text((x + 56, y + 6), "14M", font=font(SERIF_B, 72), fill=(255, 214, 130))
-    d.text((x + 56, y + 84), "RECORDS HIT", font=font(SANS_B, 24),
-           fill=(255, 214, 130))
+    # left: price tags only (the big "14M" collided with the scene tag;
+    # the figure already appears in the tag + headline)
     for tx in (16, 116):
         d.rounded_rectangle([x + tx, y + h - 46, x + tx + 88, y + h - 12],
                             radius=6, fill=(255, 253, 247))
@@ -460,7 +468,7 @@ def scene_woolworths(x, y, w, h):
 
 
 def scene_sydney(x, y, w, h):
-    vgrad((x, y, x + w, y + h), (242, 140, 48), (198, 78, 38))
+    d.rectangle([x, y, x + w, y + h], fill=(232, 120, 40))
     # big figure top-left (shifted right for the scene badge; sun moved clear
     # of the red scene tag)
     d.text((x + 52, y + 6), "40°C+", font=font(SERIF_B, 40),
@@ -494,33 +502,52 @@ def scene_sydney(x, y, w, h):
 
 
 def scene_kim(x, y, w, h):
-    vgrad((x, y, x + w, y + h), (244, 178, 150), (150, 120, 150))
-    d.ellipse([x + w * 0.50, y + h * 0.08, x + w * 0.60, y + h * 0.20],
+    # FLAT lead: solid orange dawn sky, green mountains, green armoured train
+    d.rectangle([x, y, x + w, y + h], fill=(244, 176, 110))
+    d.ellipse([x + w * 0.62, y + h * 0.08, x + w * 0.72, y + h * 0.24],
               fill=(255, 222, 160))
-    d.polygon([(x, y + h * 0.55), (x + w * 0.25, y + h * 0.34),
-               (x + w * 0.50, y + h * 0.55)], fill=(110, 96, 120))
-    d.polygon([(x + w * 0.45, y + h * 0.58), (x + w * 0.75, y + h * 0.36),
-               (x + w, y + h * 0.58)], fill=(88, 78, 100))
+    d.polygon([(x, y + h * 0.58), (x + w * 0.22, y + h * 0.34),
+               (x + w * 0.48, y + h * 0.58)], fill=(96, 130, 88))
+    d.polygon([(x + w * 0.42, y + h * 0.60), (x + w * 0.72, y + h * 0.36),
+               (x + w, y + h * 0.60)], fill=(72, 108, 70))
     # armoured train
-    ty = y + h * 0.52
-    d.rectangle([x, y + h * 0.86, x + w, y + h * 0.90], fill=(52, 48, 52))
-    d.rectangle([x + w * 0.06, ty, x + w * 0.30, ty + h * 0.30],
+    ty = y + h * 0.56
+    d.rectangle([x, y + h * 0.86, x + w, y + h], fill=(52, 48, 52))
+    d.rectangle([x + w * 0.06, ty, x + w * 0.30, ty + h * 0.28],
                 fill=(38, 66, 58))
     d.polygon([(x + w * 0.30, ty), (x + w * 0.38, ty + h * 0.08),
-               (x + w * 0.38, ty + h * 0.30), (x + w * 0.30, ty + h * 0.30)],
+               (x + w * 0.38, ty + h * 0.28), (x + w * 0.30, ty + h * 0.28)],
               fill=(30, 52, 46))
+    for wx in (0.11, 0.20):
+        d.rectangle([x + w * wx, ty + h * 0.07, x + w * (wx + 0.05), ty + h * 0.14],
+                    fill=(255, 222, 150))
     for i in range(3):
         cx = x + w * (0.42 + i * 0.18)
-        d.rectangle([cx, ty + h * 0.02, cx + w * 0.15, ty + h * 0.30],
+        d.rectangle([cx, ty + h * 0.02, cx + w * 0.15, ty + h * 0.28],
                     fill=(44, 72, 62))
         for wx in range(3):
             d.rectangle([cx + w * (0.02 + wx * 0.05), ty + h * 0.07,
                          cx + w * (0.045 + wx * 0.05), ty + h * 0.14],
                         fill=(255, 222, 150))
     for wx in (0.14, 0.26, 0.48, 0.60, 0.72, 0.84):
-        d.ellipse([x + w * wx - 11, ty + h * 0.30, x + w * wx + 11, ty + h * 0.30 + 22],
+        d.ellipse([x + w * wx - 11, ty + h * 0.28, x + w * wx + 11, ty + h * 0.28 + 20],
                   fill=(24, 24, 28))
-    # red tag top-right is drawn by draw_card_v (scene_tag)
+    # white "TO PYONGYANG" arrow tag, top-right (cinder)
+    _tf = font(SANS_B, 22)
+    _t = "TO PYONGYANG"
+    _tw = int(_tf.getlength(_t)) + 46
+    d.rounded_rectangle([x + w - _tw - 10, y + 10, x + w - 10, y + 40],
+                        radius=6, fill=(255, 253, 247))
+    d.text((x + w - _tw + 4, y + 15), _t, font=_tf, fill=RED_D)
+    d.polygon([(x + w - 34, y + 17), (x + w - 34, y + 33),
+               (x + w - 18, y + 25)], fill=RED_D)
+    # red "DAWN RETURN" tag, bottom-right (cinder)
+    _tf2 = font(SANS_B, 20)
+    _t2 = "DAWN RETURN"
+    _tw2 = int(_tf2.getlength(_t2)) + 18
+    d.rectangle([x + w - _tw2 - 8, y + h - 36, x + w - 8, y + h - 8],
+                fill=(178, 42, 38))
+    d.text((x + w - _tw2 + 1, y + h - 31), _t2, font=_tf2, fill=(255, 255, 255))
 
 
 
@@ -538,7 +565,7 @@ def scene_jobs(x, y, w, h):
         col = (122, 158, 190) if i < 4 else (255, 214, 130)
         d.rectangle([bx, base - h * bh, bx + w * 0.08, base], fill=col)
     # clock 13:30, right side (lowered clear of the red scene tag)
-    cx, cy = x + w * 0.76, y + h * 0.48
+    cx, cy = x + w * 0.76, y + h * 0.42
     d.ellipse([cx - 38, cy - 38, cx + 38, cy + 38], fill=(255, 253, 247))
     d.ellipse([cx - 38, cy - 38, cx + 38, cy + 38], outline=INK, width=3)
     d.line([(cx, cy), (cx, cy - 26)], fill=INK, width=4)
@@ -548,7 +575,7 @@ def scene_jobs(x, y, w, h):
 
 
 def scene_italy(x, y, w, h):
-    vgrad((x, y, x + w, y + h), (214, 222, 232), (168, 178, 194))
+    d.rectangle([x, y, x + w, y + h], fill=(214, 222, 232))
     # station roof + train
     d.rectangle([x, y + h * 0.30, x + w, y + h * 0.36], fill=(90, 96, 110))
     for i in range(6):
@@ -566,30 +593,33 @@ def scene_italy(x, y, w, h):
     for wx in (0.16, 0.50, 0.84):
         d.ellipse([x + w * wx - 13, ty + h * 0.30, x + w * wx + 13,
                    ty + h * 0.30 + 26], fill=(24, 24, 28))
-    # picket signs (kept inside the scene, in front of the train)
+    # picket signs (kept inside the scene, in front of the train; wide
+    # enough for the label text)
     for sx, lab in [(0.18, "STRIKE"), (0.82, "24H")]:
         px = x + w * sx
         d.line([(px, y + h * 0.55), (px, y + h * 0.98)], fill=(60, 52, 44), width=5)
-        d.rectangle([px - 30, y + h * 0.44, px + 30, y + h * 0.56],
+        d.rectangle([px - 46, y + h * 0.44, px + 46, y + h * 0.56],
                     fill=(255, 253, 247))
-        d.text((px - 26, y + h * 0.465), lab, font=font(SANS_B, 20), fill=RED_D)
+        _lf = font(SANS_B, 20)
+        d.text((px - _lf.getlength(lab) / 2, y + h * 0.465), lab,
+               font=_lf, fill=RED_D)
     # red tag top-right is drawn by draw_card_v (scene_tag)
 
 
 
 def scene_hormuz(x, y, w, h):
-    # orange sunset sea — deep teal water under a burning sky
-    vgrad((x, y, x + w, y + h), (238, 148, 66), (52, 90, 120))
-    d.ellipse([x + w * 0.78, y + h * 0.08, x + w * 0.92, y + h * 0.24],
-              fill=(255, 214, 140))
-    d.rectangle([x, y + h * 0.58, x + w, y + h], fill=(28, 62, 92))
+    # FLAT: solid dark-blue sky + sea, orange sun, black tanker, mine
+    d.rectangle([x, y, x + w, y + h * 0.55], fill=(36, 60, 104))
+    d.rectangle([x, y + h * 0.55, x + w, y + h], fill=(16, 40, 80))
+    d.ellipse([x + w * 0.76, y + h * 0.06, x + w * 0.90, y + h * 0.24],
+              fill=(255, 170, 60))
     for i in range(4):
-        yy = y + h * (0.62 + i * 0.10)
+        yy = y + h * (0.60 + i * 0.10)
         d.arc([x - 40, yy - 14, x + w + 40, yy + 14], 0, 180,
-              fill=(180, 210, 228), width=3)
-    # tanker (bigger)
+              fill=(150, 190, 220), width=3)
+    # tanker
     tx, ty = x + w * 0.08, y + h * 0.44
-    d.rectangle([tx, ty, tx + w * 0.76, ty + h * 0.16], fill=(22, 26, 32))
+    d.rectangle([tx, ty, tx + w * 0.76, ty + h * 0.16], fill=(16, 18, 24))
     d.rectangle([tx + w * 0.76, ty - h * 0.10, tx + w * 0.84, ty + h * 0.16],
                 fill=(240, 234, 220))
     for i, col in enumerate([(198, 110, 32), (46, 110, 62), (176, 58, 46),
@@ -597,27 +627,16 @@ def scene_hormuz(x, y, w, h):
         d.rectangle([tx + w * (0.04 + i * 0.17), ty - h * 0.12,
                      tx + w * (0.18 + i * 0.17), ty - h * 0.02], fill=col)
     d.line([(tx + w * 0.80, ty - h * 0.10), (tx + w * 0.80, ty - h * 0.26)],
-           fill=(22, 26, 32), width=4)
+           fill=(16, 18, 24), width=4)
     # spiky mine
     mx, my = x + w * 0.88, y + h * 0.62
     for i in range(8):
         a = math.pi * 2 * i / 8
         d.line([(mx + math.cos(a) * 16, my + math.sin(a) * 16),
-                (mx + math.cos(a) * 30, my + math.sin(a) * 30)], fill=(16, 16, 20),
+                (mx + math.cos(a) * 30, my + math.sin(a) * 30)], fill=(10, 10, 14),
                width=4)
-    d.ellipse([mx - 18, my - 18, mx + 18, my + 18], fill=(16, 16, 20))
-    d.polygon([(x + w * 0.20, y + h * 0.08), (x + w * 0.30, y + h * 0.26),
-               (x + w * 0.16, y + h * 0.26)], fill=(255, 214, 130))
-    d.text((x + w * 0.225, y + h * 0.12), "!", font=font(SANS_B, 34), fill=INK)
-    d.text((x + 14, y + h * 0.80), "IRGC CLAIM  ·  UNVERIFIED",
-           font=font(SANS_B, 24), fill=(255, 255, 255))
-    # HORMUZ LIVE tag top-right
-    tag = "HORMUZ LIVE"
-    tf = font(SANS_B, 20)
-    tw = tf.getlength(tag) + 16
-    d.rectangle([x + w - tw - 8, y + h * 0.30, x + w - 8, y + h * 0.30 + 28],
-                fill=(178, 42, 38))
-    d.text((x + w - tw + 1, y + h * 0.30 + 4), tag, font=tf, fill=(255, 255, 255))
+    d.ellipse([mx - 18, my - 18, mx + 18, my + 18], fill=(10, 10, 14))
+    # HORMUZ LIVE tag top-right is drawn by draw_lead (scene_tag)
 
 
 def scene_duterte(x, y, w, h):
@@ -689,7 +708,7 @@ def scene_chess(x, y, w, h):
 
 
 def scene_bolton(x, y, w, h):
-    vgrad((x, y, x + w, y + h), (222, 226, 232), (176, 182, 196))
+    d.rectangle([x, y, x + w, y + h], fill=(222, 226, 232))
     cx = x + w * 0.50
     d.polygon([(cx - w * 0.30, y + h * 0.26), (cx, y + h * 0.10),
                (cx + w * 0.30, y + h * 0.26)], fill=(150, 142, 122))
@@ -713,6 +732,38 @@ def scene_bolton(x, y, w, h):
     d.polygon([(sx + 18, y + h * 0.46), (sx + 42, y + h * 0.46),
                (sx + 30, y + h * 0.54)], fill=(60, 52, 40))
     d.text((x + 10, y + h - 26), "14:30 GMT", font=font(SANS_B, 20), fill=NAVY)
+
+
+def scene_europe(x, y, w, h):
+    # FLAT card: solid orange, sun, big €112bn, rain, small bars (cinder card 7)
+    d.rectangle([x, y, x + w, y + h], fill=(226, 116, 36))
+    d.ellipse([x + 16, y + 10, x + 48, y + 42], fill=(255, 214, 120))
+    d.text((x + 14, y + h * 0.30), "€112bn", font=font(SERIF_B, 46),
+           fill=(24, 32, 56))
+    for sx in (0.72, 0.80, 0.88):
+        d.line([(x + w * sx, y + h * 0.18), (x + w * (sx - 0.03), y + h * 0.34)],
+               fill=(255, 230, 170), width=4)
+    base = y + h * 0.94
+    for i, bh in enumerate([0.14, 0.20, 0.17, 0.26]):
+        bx = x + w * (0.60 + i * 0.09)
+        d.rectangle([bx, base - h * bh, bx + w * 0.06, base],
+                    fill=(24, 32, 56))
+
+
+def scene_flu(x, y, w, h):
+    # FLAT card: white, red cross, rising red line, big 3,834 (cinder card 8)
+    d.rectangle([x, y, x + w, y + h], fill=(255, 253, 247))
+    d.rectangle([x + 18, y + 26, x + 30, y + 62], fill=(198, 42, 38))
+    d.rectangle([x + 6, y + 38, x + 42, y + 50], fill=(198, 42, 38))
+    pts = [(0.14, 0.72), (0.30, 0.66), (0.46, 0.68), (0.62, 0.52),
+           (0.78, 0.44), (0.92, 0.28)]
+    xy = [(x + w * px, y + h * py) for px, py in pts]
+    d.line(xy, fill=(198, 42, 38), width=5, joint="curve")
+    for px, py in pts:
+        d.ellipse([x + w * px - 5, y + h * py - 5, x + w * px + 5, y + h * py + 5],
+                  fill=(198, 42, 38))
+    d.text((x + w - 168, y + h - 52), "3,834", font=font(SERIF_B, 44),
+           fill=(198, 42, 38))
 
 
 # ============================== WORLD MAP ==============================
@@ -753,8 +804,8 @@ CONTINENTS = [
 
 
 def draw_map(x, y, w, h, pins):
-    """pins: list of (num, lon, lat)."""
-    d.rectangle([x, y, x + w, y + h], fill=(214, 228, 238))
+    """Dark navy panel, green continents, red pins (cinder style)."""
+    d.rectangle([x, y, x + w, y + h], fill=(18, 30, 58))
     lon0, lon1, lat0, lat1 = -170, 190, -58, 78
 
     def proj(lon, lat):
@@ -764,119 +815,121 @@ def draw_map(x, y, w, h, pins):
 
     for gx in range(-150, 181, 30):
         px, _ = proj(gx, 0)
-        d.line([(px, y), (px, y + h)], fill=(196, 212, 224), width=1)
+        d.line([(px, y), (px, y + h)], fill=(40, 58, 88), width=1)
     for gy in (-40, -20, 0, 20, 40, 60):
         _, py = proj(0, gy)
-        d.line([(x, py), (x + w, py)], fill=(196, 212, 224), width=1)
+        d.line([(x, py), (x + w, py)], fill=(40, 58, 88), width=1)
     for cont in CONTINENTS:
         pts = [proj(lon, lat) for lon, lat in cont]
-        d.polygon(pts, fill=(196, 190, 164), outline=(150, 144, 122))
+        d.polygon(pts, fill=(110, 168, 110), outline=(80, 130, 85))
     for num, lon, lat in pins:
         px, py = proj(lon, lat)
         d.ellipse([px - 11, py - 11, px + 11, py + 11], fill=RED_D,
                   outline=(255, 255, 255), width=2)
         d.text((px - 4 if num < 10 else px - 8, py - 9), str(num),
                font=font(SANS_B, 17), fill=(255, 255, 255))
+    d.text((x + 10, y + h - 22), "All 6 continents mapped · Pins match stories 1–13",
+           font=font(SANS, 16), fill=(180, 196, 216))
 
 
 # ============================== STORY DATA ==============================
-# 29 stories: 3 leads + 10 cards + 16 briefs. From the top leaderboard.
-# Frjkt order: Kyiv / Papua / Woolworths lead; RBI / KOSPI / Sydney / Kim /
-# US jobs / Italy / Hormuz / Duterte / chess / Bolton as the 5x2 card grid.
+# 29 stories: 3 leads + 10 cards + 16 briefs. Top 1–2 order: Kyiv / Kim /
+# Hormuz lead; Papua + Woolworths as cards; Europe weather + England flu
+# added as cards (they back the numbers strip).
 LEADS = [
     dict(n=1, tag="UKRAINE · WAR", color=RED, scene=scene_kyiv,
          scene_tag="DAY OF MOURNING",
-         headline="Kyiv lowers its flags for 13 dead",
-         deck="Flags at half-mast, no entertainment, for civilians killed in strikes on 2–3 Dec.",
-         why="Mourning comes as peace talks go on without a deal.",
-         source="Mayor Klitschko · Reuters", status="CONFIRMED"),
-    dict(n=2, tag="INDONESIA · UNREST", color=RED, scene=scene_papua,
-         scene_tag="62 DEAD · 11,100+ DISPLACED",
-         headline="Papua riot toll climbs to 62, police say",
-         deck="Police said on Friday at least 62 people have died in riots across Papua since Tuesday.",
-         why="The toll has risen each day since Tuesday.",
-         source="Indonesian police · Reuters · AFP", status="CONFIRMED"),
-    dict(n=3, tag="AUSTRALIA · COURTS", color=TEAL, scene=scene_woolworths,
-         scene_tag="14M BREACH · COURT LOSS",
-         headline="Woolworths hit by 14M user breach",
-         deck="14M records hit; court rules tags misled.",
-         why="Half of Australians are affected.",
-         source="Federal Court · ACCC · Guardian", status="OFFICIAL"),
+         headline="Kyiv holds Day of Mourning as Zelenskyy seeks interceptors",
+         deck="Kyiv observes mourning Friday after three days of strikes killed 13+ in the capital.",
+         why="Air-defence shortages leave cities exposed into winter.",
+         source="BBC · AL JAZEERA · GUARDIAN", status="CONFIRMED"),
+    dict(n=2, tag="EAST ASIA · DIPLOMACY", color=NAVY, scene=scene_kim,
+         scene_tag=None,  # scene draws its own TO PYONGYANG + DAWN RETURN tags
+         headline="Kim Jong Un returns home after China state visit",
+         deck="KCNA confirmed Friday Kim crossed home by armoured train at dawn after Xi talks.",
+         why="Closer Beijing–Pyongyang ties rattle Seoul and Tokyo.",
+         source="KCNA · YONHAP", status="OFFICIAL"),
+    dict(n=3, tag="IRAN · STRAIT OF HORMUZ", color=ORANGE, scene=scene_hormuz,
+         scene_tag="HORMUZ LIVE",
+         headline="Tehran claims more tankers hit sea mines in Hormuz",
+         deck="IRGC said Friday a tanker caught fire after hitting a naval mine on a covert exit.",
+         why="Risks a fifth of global seaborne oil under US blockade.",
+         source="AL JAZEERA · REUTERS", status="CLAIM"),
 ]
 CARDS = [
-    dict(n=4, tag="INDIA · ECONOMY", color=NAVY, scene=scene_rbi,
-         scene_tag="HALF-POINT HIKE",
-         headline="RBI lifts repo rate to 6.00%",
-         deck="Repo up to 6.00% from 5.50%; 'calibrated tightening'.",
-         source="RBI statement · Reuters", status="OFFICIAL"),
-    dict(n=5, tag="S. KOREA · MARKETS", color=RED, scene=scene_kospi,
-         scene_tag="KOSPI -5.01%",
-         headline="KOSPI lags a bull market, then sinks",
-         deck="Up 21% from the Nov low, then reversed lower.",
-         source="KRX · Bloomberg", status="CONFIRMED"),
-    dict(n=6, tag="AUSTRALIA · WEATHER", color=ORANGE, scene=scene_sydney,
-         scene_tag="40–41°C PEAK",
-         headline="Sydney bakes in first big heatwave",
-         deck="40°C forecast west; total fire ban in force.",
-         source="NSW RFS · Reuters", status="CONFIRMED"),
-    dict(n=7, tag="N. KOREA · CHINA", color=NAVY, scene=scene_kim,
-         scene_tag="DAWN RETURN",
-         headline="Kim heads home by train",
-         deck="Back at dawn after his first state visit to China.",
-         source="KCNA · Yonhap", status="OFFICIAL"),
-    dict(n=8, tag="UNITED STATES · ECONOMY", color=NAVY, scene=scene_jobs,
+    dict(n=4, tag="INDONESIA · UNREST", color=RED, scene=scene_papua,
+         scene_tag="62 DEAD · 11,100+ DISPLACED",
+         headline="Papua riot toll climbs to 62",
+         deck="Police said Friday at least 62 died in riots since Tuesday; 69 hurt, 11,100+ displaced.",
+         source="Indonesian police · Reuters · AFP", status="CONFIRMED"),
+    dict(n=5, tag="AUSTRALIA · COURTS", color=TEAL, scene=scene_woolworths,
+         scene_tag="14M BREACH · COURT LOSS",
+         headline="Woolworths hit by 14M user breach",
+         deck="14M Everyday Rewards records hit; court rules 'Prices Dropped' tags misled.",
+         source="Federal Court · ACCC · Guardian", status="OFFICIAL"),
+    dict(n=6, tag="UNITED STATES · ECONOMY", color=NAVY, scene=scene_jobs,
          scene_tag="13:30 UTC",
          headline="US jobs report due 13:30 UTC",
-         deck="~90K forecast; jobless 4.1%.",
+         deck="November payrolls land Friday 13:30 UTC; forecast +90,000, jobless 4.1%.",
          source="Reuters · AP · BLS", status="TODAY"),
-    dict(n=9, tag="ITALY · LABOUR", color=RED, scene=scene_italy,
+    dict(n=7, tag="ITALY · LABOUR", color=RED, scene=scene_italy,
          scene_tag="24-HR STRIKE",
          headline="General strike halts trains",
-         deck="24-hour strike halts most trains.",
-         source="Italian media", status="CONFIRMED"),
-    dict(n=10, tag="IRAN · STRAIT OF HORMUZ", color=ORANGE, scene=scene_hormuz,
-         scene_tag=None,  # scene already carries its own HORMUZ LIVE tag
-         headline="Tehran: 3 tankers hit by sea mines",
-         deck="No ships named; unconfirmed.",
-         source="Tasnim · Reuters", status="CLAIM"),
-    dict(n=11, tag="PHILIPPINES · POLITICS", color=NAVY, scene=scene_duterte,
-         scene_tag="DAY 49",
-         headline="Sara Duterte takes the stand",
-         deck="VP testifies at trial, Day 49.",
-         source="PNA · Reuters", status="CONFIRMED"),
+         deck="Grassroots unions stage a nationwide Friday walkout hitting rail, ports, schools.",
+         source="US Embassy · Reuters", status="CONFIRMED"),
+    dict(n=8, tag="AUSTRALIA · WEATHER", color=ORANGE, scene=scene_sydney,
+         scene_tag="40–41°C PEAK",
+         headline="Sydney bakes in first big heatwave",
+         deck="Penrith near 40.5°C; fire service bans all fires across Greater Sydney.",
+         source="BOM · Guardian", status="OFFICIAL"),
+    dict(n=9, tag="INDIA · CENTRAL BANK", color=NAVY, scene=scene_rbi,
+         scene_tag="HALF-POINT HIKE",
+         headline="RBI lifts repo rate to 6.00%",
+         deck="Repo up to 6.00% from 5.50%; 'calibrated tightening' as inflation runs above 6%.",
+         source="RBI statement · Reuters", status="OFFICIAL"),
+    dict(n=10, tag="EUROPE · CLIMATE", color=ORANGE, scene=scene_europe,
+         scene_tag="€112BN HIT",
+         headline="Extreme weather to cost Europe €112bn in 2026",
+         deck="ECB-linked study: heatwaves and floods cut output; could hit €304bn by 2030.",
+         source="Guardian · ST", status="OFFICIAL"),
+    dict(n=11, tag="UNITED KINGDOM · HEALTH", color=RED, scene=scene_flu,
+         scene_tag="3,834 IN BEDS",
+         headline="England hits record early-Dec flu admissions",
+         deck="Daily flu patients averaged 3,834 — more than double last year; NHS strained.",
+         source="Guardian · NHS", status="OFFICIAL"),
     dict(n=12, tag="SWITZERLAND · CHESS", color=PURPLE, scene=scene_chess,
          scene_tag="GAME 9 TODAY",
          headline="Gukesh trails Sindarov 5–3",
-         deck="Game 9 at 14:00 UTC; Sindarov up.",
+         deck="Game 9 at 14:00 UTC; Sindarov holds White and a two-point lead in Geneva.",
          source="FIDE · Chess.com", status="TODAY"),
     dict(n=13, tag="UNITED STATES · JUSTICE", color=NAVY, scene=scene_bolton,
          scene_tag="SENTENCING",
          headline="Bolton faces sentencing Friday",
-         deck="Ex-NSA chief, 14:30 GMT.",
+         deck="Ex-NSA chief, 14:30 GMT in Maryland after Espionage Act plea; 5 years sought.",
          source="AFP · Reuters", status="TODAY"),
 ]
 BRIEFS = [
-    (14, "SPACE", "Falcon 9 launch, 20:02 UTC"),
-    (15, "SPACE", "CHORUS launch, 12:55 UTC"),
-    (16, "JAPAN", "Nikkei falls 1.4%, ending a six-day run"),
-    (17, "INDIA", "Bank shares rally about 2% after the hike"),
-    (18, "AUSTRALIA", "Woolworths shares dip 0.9% after ruling"),
-    (19, "PHILIPPINES", "Duterte verdict could come before 18 Dec"),
-    (20, "ICC", "Rodrigo Duterte trial goes on in The Hague"),
-    (21, "UGANDA", "Chameleon burial set for Tue 8 Dec"),
-    (22, "MERCOSUR", "Lula presses for joint trade talks"),
-    (23, "ITALY", "Only flights 17–18 and 18–21 protected"),
-    (24, "BRAZIL", "STF opens Dosimetry Law trial"),
-    (25, "UAE", "F1 Abu Dhabi finale: practice 1, 09:30 UTC"),
-    (26, "UNITED STATES", "Trump keynotes Reagan defence forum"),
-    (27, "AUSTRALIA", "Cool change due Sydney Fri night"),
-    (28, "CANADA", "Jobs due 13:30 UTC; consensus +23K"),
-    (29, "UNITED STATES", "OpenAI report jolts AI stocks (WSJ)"),
+    (14, "S. KOREA", "KOSPI sinks -5.01% as AI chip rout hits Asia (Bloomberg)"),
+    (15, "PHILIPPINES", "Duterte testifies Day 49, verdict due 18 Dec (Reuters)"),
+    (16, "VENEZUELA", "Gonzalez returns from exile after 2 years in Spain (AP)"),
+    (17, "SUDAN", "UN condemns Darfur drone strike on aid house (UN)"),
+    (18, "SPACE", "Falcon 9 launches at 20:02 UTC (SpaceX)"),
+    (19, "SPACE", "CHORUS radar satellite launches 12:55 UTC (Barchart)"),
+    (20, "S. KOREA", "Shares jump on chip gains (Yonhap)"),
+    (21, "AUSTRALIA", "Monash IVF hacked, patient data stolen (ABC)"),
+    (22, "N. ZEALAND", "NZ tapped to chair UAE CPTPP talks (RNZ)"),
+    (23, "MAGHREB", "UNESCO backs Algeria in zellige mosaic row (AJ)"),
+    (24, "GLOBAL", "EU warns human progress stalled at 25-yr low (UNDP)"),
+    (25, "RUSSIA-US", "Moscow warns over journalist held by ICE (ST)"),
+    (26, "JAPAN", "Japan faces Colombia in U-17 World Cup last 16 (FIFA)"),
+    (27, "LANGUAGE", "Maori word 'kaitiakitanga' wins most beautiful (RNZ)"),
+    (28, "BRAZIL", "STF opens Dosimetry Law trial (Reuters)"),
+    (29, "F1", "Abu Dhabi finale practice 1 at 09:30 UTC (F1)"),
 ]
-PINS = [(1, 30.5, 50.45), (2, 138.9, -4.1), (3, 144.96, -37.81),
-        (4, 77.2, 28.6), (5, 127.0, 37.5), (6, 151.2, -33.87),
-        (7, 125.75, 39.0), (8, -82.0, 37.0), (9, 12.5, 41.9),
-        (10, 56.5, 26.6), (11, 121.0, 14.6), (12, 6.1, 46.2),
+PINS = [(1, 30.5, 50.45), (2, 125.75, 39.03), (3, 56.5, 26.6),
+        (4, 138.9, -4.1), (5, 144.96, -37.81), (6, -87.0, 35.0),
+        (7, 12.5, 41.9), (8, 151.2, -33.87), (9, 72.8, 19.1),
+        (10, 14.0, 58.0), (11, -0.1, 51.5), (12, 6.1, 46.2),
         (13, -74.0, 41.0)]
 
 
@@ -908,8 +961,8 @@ def draw_lead(x, y, w, s, scene_h):
     d.rectangle([x, y, x + w, y + scene_h], outline=(120, 110, 90), width=2)
     ty = y + scene_h + 10
     tag_line(x, ty, s["tag"], s["color"])
-    hy = text_block(x, ty + 32, s["headline"], font(SERIF_B, 52), INK, w,
-                    leading=56, max_lines=2)
+    hy = text_block_fit(x, ty + 32, s["headline"], SERIF_B, 52, INK, w,
+                        max_lines=3, min_size=40)
     hy = text_block(x, hy + 4, s["deck"], font(SANS, 28), (44, 44, 44), w,
                     leading=30, max_lines=2)
     wy = hy + 4
@@ -929,16 +982,16 @@ def draw_card_v(x, y, w, s, scene_h):
     d.rectangle([x, y, x + w, y + scene_h], outline=(120, 110, 90), width=2)
     ty = y + scene_h + 8
     tag_line(x, ty, s["tag"], s["color"])
-    hy = text_block(x, ty + 28, s["headline"], font(SERIF_B, 38), INK, w,
-                    leading=42, max_lines=2)
+    hy = text_block_fit(x, ty + 28, s["headline"], SERIF_B, 38, INK, w,
+                        max_lines=2, min_size=30)
     hy = text_block(x, hy + 2, s["deck"], font(SANS, 24), (44, 44, 44), w,
-                    leading=28, max_lines=2)
+                    leading=28, max_lines=3)
     return source_line(x, hy + 4, s["source"], s["status"], w, bh=26)
 
 
 # --- Row A: 3 big leads ---
-LEAD_Y = TL_Y + 52
-LEAD_SCENE = 240
+LEAD_Y = TL_Y + 60
+LEAD_SCENE = 214
 lead_bottom = LEAD_Y
 for i, s in enumerate(LEADS):
     b = draw_lead(M + i * (COL + GAP), LEAD_Y, COL, s, LEAD_SCENE)
@@ -946,7 +999,7 @@ for i, s in enumerate(LEADS):
 rule(M, lead_bottom + 10, CW)
 # --- Rows B+C: 10 cards, 5 cols x 2 rows (frjkt grid) ---
 CARD_W = (CW - 4 * 18) // 5
-CARD_SCENE = 135
+CARD_SCENE = 120
 CARDS_Y = lead_bottom + 22
 for row_i in range(2):
     row_bottom = CARDS_Y
@@ -963,7 +1016,7 @@ d.text((M, BB_Y), "WHERE IT HAPPENED  ·  PINS 1–13", font=font(SANS_B, 22),
        fill=NAVY)
 d.text((M + COL + GAP, BB_Y), "ALSO ON FRIDAY 4 DECEMBER  —  16 MORE",
        font=font(SANS_B, 22), fill=NAVY)
-MAP_H = 216
+MAP_H = 150
 draw_map(M, BB_Y + 30, COL, MAP_H, PINS)
 bx = M + COL + GAP
 bw = (CW - COL - GAP) // 2
@@ -973,22 +1026,26 @@ for i, (n, reg, txt) in enumerate(BRIEFS):
     x = bx + col_i * (bw + 12)
     y = BB_Y + 30 + row_i * 27
     full = f"{reg} — {txt}"
-    fnt = fit_text(full, SANS, 25, bw - 34, min_size=20)
+    fnt = fit_text(full, SANS, 25, bw - 34, min_size=15)
     d.text((x, y), str(n), font=font(SANS_B, 25), fill=RED_D)
     d.text((x + 34, y), full, font=fnt, fill=INK)
 
-# --- DATE CHECK (2 lines, compact) ---
+# --- DATE CHECK (2 lines, 12+ left-out items, cinder style) ---
 DC_Y = BB_Y + 30 + MAP_H + 10
 d.rectangle([M, DC_Y, W - M, DC_Y + 52], fill=(253, 238, 234),
             outline=RED_D, width=3)
-d.text((M + 14, DC_Y + 6),
-       "DATE CHECK — NOT 4 DEC:  Estonia shuts Russia border (1 Dec) · "
-       "Chameleon's death (1 Dec) · Kenya ships first crude (2 Dec)",
-       font=font(SANS_B, 18), fill=RED_D)
-d.text((M + 14, DC_Y + 26),
-       "Nvidia CEO at Senate (3 Dec) · Gonzalez lands in Venezuela (3 Dec) · "
-       "Bitcoin's 14% plunge (3 Dec) · NOT YET: US jobs 13:30 UTC · Falcon 9 20:02 UTC",
-       font=font(SANS, 18), fill=INK)
+_dc1 = ("DATE CHECK — NOT 4 DEC: Huang Senate hearing (3 Dec) · India quota "
+        "vote (3 Dec) · Europa Clipper flyby (3 Dec) · Türkiye M5.4 quake "
+        "(3 Dec) · Nepal 3,915 missing declared dead (3 Dec) · EU Meta "
+        "scam-ads finding (3 Dec)")
+_dc2 = ("Carney drops Canada 2030 target (3 Dec) · Spain vote (29 Nov) · "
+        "Gaza tent flood (3 Dec) · US SPACE Force budget (3 Dec) · crypto "
+        "Bitcoin steady near $52.6K · Gonzalez lands in Venezuela (3 Dec) · "
+        "NOT YET: US jobs 13:30 UTC · Falcon 9 20:02 UTC")
+d.text((M + 14, DC_Y + 6), _dc1,
+       font=fit_text(_dc1, SANS_B, 16, CW - 28, min_size=13), fill=RED_D)
+d.text((M + 14, DC_Y + 26), _dc2,
+       font=fit_text(_dc2, SANS, 16, CW - 28, min_size=13), fill=INK)
 print(f"layout: band {BAND_H}, timeline {TL_Y}, leads {LEAD_Y}-{lead_bottom}, "
       f"cards end {CARDS_Y}, map ends {BB_Y + 30 + MAP_H}, dc ends {DC_Y + 52}")
 
@@ -1002,8 +1059,7 @@ print(f"entry.png: {sz} bytes ({sz / 1048576:.2f} MiB), limit 1048576")
 print(f"stories: {len(LEADS) + len(CARDS) + len(BRIEFS)} "
       f"(leads {len(LEADS)}, cards {len(CARDS)}, "
       f"briefs {len(BRIEFS)})")
-regions = {"Indonesia", "Ukraine", "India", "S. Korea", "Australia", "N. Korea",
-           "United States", "Italy", "Iran", "Philippines", "Switzerland",
-           "Japan", "ICC", "Uganda", "Mercosur", "Brazil", "UAE", "Canada"}
+regions = {s["tag"].split("·")[0].strip() for s in LEADS + CARDS} | \
+          {r for _, r, _ in BRIEFS}
 print(f"regions: {len(regions)}")
 print(f"drawn scenes: 13")

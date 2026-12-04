@@ -502,8 +502,8 @@ def scene_sydney(x, y, w, h):
 
 
 def scene_kim(x, y, w, h):
-    # FLAT lead: solid orange dawn sky, green mountains, green armoured train
-    d.rectangle([x, y, x + w, y + h], fill=(244, 176, 110))
+    # FLAT lead: solid orange dawn sky (lightened per Leons — keep hue, tone down), green mountains, green armoured train
+    d.rectangle([x, y, x + w, y + h], fill=(250, 200, 150))
     d.ellipse([x + w * 0.62, y + h * 0.08, x + w * 0.72, y + h * 0.24],
               fill=(255, 222, 160))
     d.polygon([(x, y + h * 0.58), (x + w * 0.22, y + h * 0.34),
@@ -735,8 +735,8 @@ def scene_bolton(x, y, w, h):
 
 
 def scene_europe(x, y, w, h):
-    # FLAT card: solid orange, sun, big €112bn, rain, small bars (cinder card 7)
-    d.rectangle([x, y, x + w, y + h], fill=(226, 116, 36))
+    # FLAT card: muted amber (toned down per Leons — was too orange), sun, big €112bn, rain, small bars (cinder card 7)
+    d.rectangle([x, y, x + w, y + h], fill=(238, 166, 94))
     d.ellipse([x + 16, y + 10, x + 48, y + 42], fill=(255, 214, 120))
     d.text((x + 14, y + h * 0.30), "€112bn", font=font(SERIF_B, 46),
            fill=(24, 32, 56))
